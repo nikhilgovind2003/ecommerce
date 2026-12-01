@@ -11,7 +11,9 @@ export const statusRules = [
 ];
 
 export const updateProfileRules = [
-  body('name').optional().trim().notEmpty().withMessage('Name cannot be empty'),
-  body('password').optional().isLength({ min: 6 }).withMessage('Password must be at least 6 characters'),
-  body('currentPassword').if(body('password').exists()).notEmpty().withMessage('currentPassword is required to change password'),
+  body('name').optional().isString().withMessage('Name must be text').bail().trim().notEmpty().withMessage('Name cannot be empty'),
+  body('password').optional().isString().withMessage('Password must be text').bail().isLength({ min: 6 }).withMessage('Password must be at least 6 characters'),
+  body('currentPassword').if(body('password').exists())
+    .isString().withMessage('currentPassword is required to change password').bail()
+    .notEmpty().withMessage('currentPassword is required to change password'),
 ];

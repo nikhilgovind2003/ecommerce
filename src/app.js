@@ -21,15 +21,19 @@ app.use(helmet());
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+// Express leaves req.body undefined when a request has no body; the rest of the app expects an object.
+app.use(function (req, _res, next) { req.body ??= {}; next(); });
 app.use(cookieParser());
 app.use('/api', globalLimiter);
 
 app.get('/', function (req, res) { return res.json({ message: 'API is running' }); });
+
 app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/categories', categoryRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/orders', orderRoutes);
+
 
 app.use(notFound);
 app.use(errorHandler);

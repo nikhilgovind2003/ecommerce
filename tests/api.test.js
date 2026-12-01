@@ -6,6 +6,7 @@ import mongoose from 'mongoose';
 import request from 'supertest';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import app from '../src/app.js';
+import ensureAdmin from '../src/database/seeders/seedAdmin.js';
 import User from '../src/database/models/userModel.js';
 import Product from '../src/database/models/productModel.js';
 import { hashPassword } from '../src/utils/password.js';
@@ -54,6 +55,45 @@ async function makeProduct(token, category, overrides = {}) {
   assert.equal(res.status, 201, JSON.stringify(res.body));
   return res.body.data;
 }
+
+describe('admin created at startup', function () {
+  const email = 'first.admin@gmail.com';
+
+  beforeEach(function () {
+    process.env.ADMIN_EMAIL = email;
+    process.env.ADMIN_PASSWORD = 'secret123';
+  });
+
+  after(function () {
+    delete process.env.ADMIN_EMAIL;
+    delete process.env.ADMIN_PASSWORD;
+  });
+
+  it('creates one admin who can log in, even when run twice', async function () {
+    await ensureAdmin();
+    await ensureAdmin();
+    assert.equal(await User.countDocuments({ role: 'admin' }), 1);
+    const res = await request(app).post('/api/auth/login').send({ email, password: 'secret123' });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.data.user.role, 'admin');
+  });
+
+  it('does not promote a customer who has the same email', async function () {
+    await makeCustomer(email);
+    await ensureAdmin();
+    assert.equal(await User.countDocuments(), 1);
+    assert.equal(await User.countDocuments({ role: 'admin' }), 0);
+  });
+
+  it('creates nothing when the values are missing or invalid', async function () {
+    delete process.env.ADMIN_EMAIL;
+    await ensureAdmin();
+    process.env.ADMIN_EMAIL = email;
+    process.env.ADMIN_PASSWORD = '123';
+    await ensureAdmin();
+    assert.equal(await User.countDocuments(), 0);
+  });
+});
 
 describe('auth and users', function () {
   it('registers a customer and ignores a requested admin role', async function () {
@@ -217,5 +257,77 @@ describe('orders', function () {
     assert.equal((await Product.findById(product._id)).stock, 5);
     const again = await request(app).patch(`/api/orders/${id}/status`).set(auth(admin)).send({ status: 'cancelled' });
     assert.equal(again.status, 400);
+  });
+});
+
+describe('bad input', function () {
+  it('does not let a category become its own parent through an uppercase id', async function () {
+    const admin = await makeAdmin();
+    const a = await makeCategory(admin, 'A');
+    const res = await request(app).put(`/api/categories/${a}`).set(auth(admin)).send({ parent: a.toUpperCase() });
+    assert.equal(res.status, 400);
+  });
+
+  it('does not let an admin deactivate themselves through an uppercase id', async function () {
+    const admin = await makeAdmin();
+    const { _id } = await User.findOne({ role: 'admin' });
+    const res = await request(app).patch(`/api/users/${String(_id).toUpperCase()}/status`)
+      .set(auth(admin)).send({ isActive: false });
+    assert.equal(res.status, 400);
+    assert.equal((await User.findById(_id)).isActive, true);
+  });
+
+  it('orders a product by uppercase id and merges it with the lowercase line', async function () {
+    const admin = await makeAdmin();
+    const customer = await makeCustomer();
+    const product = await makeProduct(admin, await makeCategory(admin, 'C'));
+    const items = [{ product: product._id, quantity: 1 }, { product: product._id.toUpperCase(), quantity: 2 }];
+    const res = await request(app).post('/api/orders').set(auth(customer)).send({ items, shippingAddress: address });
+    assert.equal(res.status, 201, JSON.stringify(res.body));
+    assert.equal(res.body.data.items.length, 1);
+    assert.equal(res.body.data.items[0].quantity, 3);
+  });
+
+  it('answers 400 when text fields are not text', async function () {
+    const customer = await makeCustomer();
+    const requests = [
+      request(app).post('/api/auth/register').send({ name: 'N', email: 'n@t.com', password: 12345678 }),
+      request(app).post('/api/auth/register').send({ name: { a: 1 }, email: 'n@t.com', password: 'secret123' }),
+      request(app).post('/api/auth/login').send({ email: 'c@t.com', password: ['secret123'] }),
+      request(app).put('/api/users/me').set(auth(customer)).send({ password: 'secret456', currentPassword: 123 }),
+    ];
+    for (const res of await Promise.all(requests)) assert.equal(res.status, 400, JSON.stringify(res.body));
+  });
+
+  it('accepts updates that have no body without crashing', async function () {
+    const admin = await makeAdmin();
+    const category = await makeCategory(admin, 'C');
+    const product = await makeProduct(admin, category);
+    for (const url of ['/api/users/me', `/api/categories/${category}`, `/api/products/${product._id}`]) {
+      const res = await request(app).put(url).set(auth(admin));
+      assert.equal(res.status, 200, `${url} ${JSON.stringify(res.body)}`);
+    }
+  });
+
+  it('keeps the 413 status for a body that is too large', async function () {
+    const res = await request(app).post('/api/auth/login').send({ email: 'x'.repeat(200000) });
+    assert.equal(res.status, 413);
+  });
+
+  it('treats isActive=1 as true', async function () {
+    const admin = await makeAdmin();
+    const res = await request(app).get('/api/users?isActive=1').set(auth(admin));
+    assert.equal(res.body.data.length, 1);
+  });
+
+  it('ignores product fields the server manages', async function () {
+    const admin = await makeAdmin();
+    const product = await makeProduct(admin, await makeCategory(admin, 'C'));
+    const res = await request(app).put(`/api/products/${product._id}`).set(auth(admin))
+      .send({ _id: new mongoose.Types.ObjectId(), effectivePrice: 1, name: 'Renamed' });
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    assert.equal(res.body.data._id, product._id);
+    assert.equal(res.body.data.effectivePrice, 100);
+    assert.equal(res.body.data.name, 'Renamed');
   });
 });

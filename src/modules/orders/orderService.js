@@ -58,7 +58,7 @@ class OrderService {
   static mergeDuplicateLines(items) {
     const quantityByProduct = new Map();
     items.forEach(function ({ product, quantity }) {
-      const id = String(product);
+      const id = String(product).toLowerCase();
       quantityByProduct.set(
         id,
         (quantityByProduct.get(id) || 0) + Number(quantity),

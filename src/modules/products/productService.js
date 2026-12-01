@@ -15,9 +15,18 @@ const SORT_OPTIONS = {
   name_desc: { name: -1, _id: 1 },
 };
 
+// The only fields a request may set. `_id`, `effectivePrice` and timestamps are managed by the server.
+const WRITABLE_FIELDS = ['name', 'sku', 'description', 'price', 'salePrice', 'stock', 'category', 'status'];
+
 /* ---------- helpers ---------- */
 
 class ProductService {
+  // Keeps only the writable fields that were actually sent (null stays, so salePrice can be cleared).
+  static pickWritableFields(data) {
+    const sent = WRITABLE_FIELDS.filter(function (field) { return data[field] !== undefined; });
+    return Object.fromEntries(sent.map(function (field) { return [field, data[field]]; }));
+  }
+
   // The ?sort= values that are accepted.
   static SORT_KEYS = Object.keys(SORT_OPTIONS);
 
@@ -96,7 +105,7 @@ class ProductService {
     ProductService.ensureSalePriceIsValid(data.price, data.salePrice);
 
     const product = await Product.create({
-      ...data,
+      ...ProductService.pickWritableFields(data),
       effectivePrice: ProductService.computeEffectivePrice(data.price, data.salePrice),
     });
     return product.populate('category', 'name slug');
@@ -110,7 +119,7 @@ class ProductService {
 
     if (data.category) await ProductService.ensureCategoryExists(data.category);
 
-    product.set(data);
+    product.set(ProductService.pickWritableFields(data));
     ProductService.ensureSalePriceIsValid(product.price, product.salePrice);
     product.effectivePrice = ProductService.computeEffectivePrice(product.price, product.salePrice);
 

@@ -13,8 +13,8 @@ function price(field, optional) {
 function writeRules(isCreate) {
   const req = function (chain, msg) { return (isCreate ? chain.exists({ values: 'falsy' }).withMessage(msg).bail() : chain.optional()); };
   return [
-    req(body('name'), 'Name is required').trim().notEmpty().withMessage('Name cannot be empty').isLength({ max: 200 }),
-    req(body('sku'), 'SKU is required').trim().notEmpty().withMessage('SKU cannot be empty'),
+    req(body('name'), 'Name is required').isString().withMessage('Name must be text').bail().trim().notEmpty().withMessage('Name cannot be empty').isLength({ max: 200 }),
+    req(body('sku'), 'SKU is required').isString().withMessage('SKU must be text').bail().trim().notEmpty().withMessage('SKU cannot be empty'),
     body('description').optional().isString().isLength({ max: 2000 }),
     price('price', !isCreate),
     // salePrice may be null to clear it

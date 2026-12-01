@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "E-commerce REST API",
-    "description": "Based on the sample data from `npm run seed:data` (Electronics tree + 10 products) and the admin from `npm run seed:admin`.\nRun the folders top to bottom. Ids and tokens are saved to collection variables by the test scripts. Set `adminEmail` / `adminPassword` to your admin account.",
+    "description": "Based on the sample data from `npm run seed:data` (Electronics tree + 10 products) and the admin created at server start.\nRun the folders top to bottom. Ids and tokens are saved to collection variables by the test scripts. Set `adminEmail` / `adminPassword` to your admin account.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -147,7 +147,7 @@
             "auth": {
               "type": "noauth"
             },
-            "description": "Admin created by `npm run seed:admin`. Saves adminToken."
+            "description": "Admin created at server start. Saves adminToken."
           }
         },
         {

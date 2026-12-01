@@ -14,18 +14,16 @@ Requirements: Node.js 20+ (22 tested) and a running MongoDB (local or Atlas).
 ```bash
 npm install
 cp .env.example .env        # then set DATABASE_URL, JWT_SECRET and add the ADMIN_* values
-npm run seed:admin          # creates the first admin account from ADMIN_* in .env
 npm run dev                 # development (nodemon)   |   npm start  for plain node
 ```
 
-The API runs on `http://localhost:5000` (or `PORT`). Public registration only ever creates **customers**, so the admin has to be created with the seed script.
+The API runs on `http://localhost:5000` (or `PORT`). Public registration only ever creates **customers**. The admin is created automatically when the server starts, from `ADMIN_NAME`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env`, if no user has that email yet (an existing account is never changed).
 
 ### Docker
 
 ```bash
 cp .env.example .env                                  # set JWT_SECRET and add the ADMIN_* values
 docker compose up --build                             # API on http://localhost:5000 plus its own MongoDB
-docker compose exec api npm run seed:admin            # creates the first admin
 ```
 
 `DATABASE_URL` is overridden by `docker-compose.yml` to point at the bundled database, so whatever is in `.env` is ignored for it.
@@ -40,7 +38,7 @@ Integration tests (`tests/api.test.js`) run the real app against an in-memory Mo
 
 ## Documentation
 
-- **Postman:** [docs/postman_collection.json](docs/postman_collection.json) covers every endpoint and is written for the sample data (`npm run seed:data`: an Electronics category tree and 10 products) plus the admin from `npm run seed:admin`. Import it, set `adminEmail` / `adminPassword` if yours differ, and run the folders top to bottom (Auth, Users, Categories, Products, Orders, Cleanup). Seeded categories and products are looked up by name / SKU, and tokens and ids are saved to collection variables by test scripts, so no copy-pasting is needed. Requests are named `Action Resource (Role)`; ones that expect the API to refuse use a dash, e.g. `Create Product - Forbidden for Customer`. A full run adds one customer and places two orders (stock of the ordered products changes).
+- **Postman:** [docs/postman_collection.json](docs/postman_collection.json) covers every endpoint and is written for the sample data (`npm run seed:data`: an Electronics category tree and 10 products) plus the admin created at server start. Import it, set `adminEmail` / `adminPassword` if yours differ, and run the folders top to bottom (Auth, Users, Categories, Products, Orders, Cleanup). Seeded categories and products are looked up by name / SKU, and tokens and ids are saved to collection variables by test scripts, so no copy-pasting is needed. Requests are named `Action Resource (Role)`; ones that expect the API to refuse use a dash, e.g. `Create Product - Forbidden for Customer`. A full run adds one customer and places two orders (stock of the ordered products changes).
 
 ## Endpoints
 
@@ -86,7 +84,7 @@ src/
   config/db.js             MongoDB connection
   database/
     models/                Mongoose models: user, category, product, order
-    seeders/               seedAdmin (first admin), seedData (sample data)
+    seeders/               seedAdmin (first admin, runs at startup), seedData (sample data)
   middleware/              auth, authorize, validate, rate limiters, error handler
   utils/                   appError, asyncHandler, password, slug, query (pagination + search helpers)
   validators/              reusable validation rules

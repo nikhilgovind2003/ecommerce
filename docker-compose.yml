@@ -8,6 +8,8 @@ services:
     env_file: .env
     environment:
       PORT: 5000
+      # An empty NODE_ENV in .env would otherwise turn production mode off and expose stack traces.
+      NODE_ENV: ${NODE_ENV:-production}
       DATABASE_URL: mongodb://mongo:27017/ecommerce
     depends_on:
       mongo:

@@ -36,6 +36,9 @@ function toAppError(err) {
   // Express: the request body was not valid JSON
   if (err.type === 'entity.parse.failed') return AppError.badRequest('Malformed JSON body');
 
+  // Express: other client mistakes, e.g. body too large (413) or unsupported charset (415)
+  if (err.expose && err.status >= 400 && err.status < 500) return new AppError(err.message, err.status);
+
   return err;
 }
 

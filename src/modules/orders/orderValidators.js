@@ -2,7 +2,10 @@
 import { body, query } from 'express-validator';
 import { ORDER_STATUSES } from '../../database/models/orderModel.js';
 
-function addr(f) { return body(`shippingAddress.${f}`).trim().notEmpty().withMessage(`shippingAddress.${f} is required`); }
+function addr(f) {
+  const message = `shippingAddress.${f} is required`;
+  return body(`shippingAddress.${f}`).isString().withMessage(message).bail().trim().notEmpty().withMessage(message);
+}
 
 export const createRules = [
   body('items').isArray({ min: 1, max: 50 }).withMessage('items must be an array of 1 to 50 entries'),

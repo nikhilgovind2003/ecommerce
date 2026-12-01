@@ -13,8 +13,9 @@ import { slugify } from '../../utils/slug.js';
 /* ---------- small helpers ---------- */
 
 class CategoryService {
+  // Ignores case: a client may send an id in capitals, and it still means the same record.
   static isSameId(a, b) {
-    return String(a) === String(b);
+    return String(a).toLowerCase() === String(b).toLowerCase();
   }
 
   static compareByName(a, b) {

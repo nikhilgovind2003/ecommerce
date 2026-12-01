@@ -7,14 +7,14 @@ const parentField = body('parent')
   .withMessage('parent must be a valid category id or null');
 
 export const createRules = [
-  body('name').trim().notEmpty().withMessage('Name is required').isLength({ max: 100 }),
+  body('name').isString().withMessage('Name is required').bail().trim().notEmpty().withMessage('Name is required').isLength({ max: 100 }),
   body('description').optional().isString().isLength({ max: 500 }),
   body('isActive').optional().isBoolean().withMessage('isActive must be a boolean'),
   parentField,
 ];
 
 export const updateRules = [
-  body('name').optional().trim().notEmpty().withMessage('Name cannot be empty').isLength({ max: 100 }),
+  body('name').optional().isString().withMessage('Name must be text').bail().trim().notEmpty().withMessage('Name cannot be empty').isLength({ max: 100 }),
   body('description').optional().isString().isLength({ max: 500 }),
   body('isActive').optional().isBoolean().withMessage('isActive must be a boolean'),
   parentField,

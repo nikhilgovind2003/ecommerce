@@ -22,7 +22,7 @@ class UserService {
   static async listUsers(query) {
     const filter = {};
     if (query.role) filter.role = query.role;
-    if (query.isActive !== undefined) filter.isActive = query.isActive === 'true';
+    if (query.isActive !== undefined) filter.isActive = ['true', '1'].includes(query.isActive);
     if (query.search) {
       const regex = searchRegex(query.search);
       filter.$or = [{ name: regex }, { email: regex }];
@@ -44,7 +44,8 @@ class UserService {
 
   // Admin: activate or deactivate an account.
   static async setUserActive(id, isActive, actingUser) {
-    const isSelf = String(actingUser._id) === String(id);
+    // Lowercased because the id from the URL may be in capitals.
+    const isSelf = String(actingUser._id) === String(id).toLowerCase();
     if (isSelf && !isActive) {
       throw AppError.badRequest('You cannot deactivate your own account');
     }
