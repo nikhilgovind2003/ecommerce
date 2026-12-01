@@ -59,12 +59,12 @@ async function seedCategories(nodes, parent = null) {
 }
 
 (async function () {
-  const { MONGO_URI } = process.env;
-  if (!MONGO_URI) {
-    console.error('MONGO_URI must be set in .env');
+  const { DATABASE_URL } = process.env;
+  if (!DATABASE_URL) {
+    console.error('DATABASE_URL must be set in .env');
     process.exit(1);
   }
-  await mongoose.connect(MONGO_URI);
+  await mongoose.connect(DATABASE_URL);
 
   await seedCategories(TREE);
 

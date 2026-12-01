@@ -13,7 +13,7 @@ Requirements: Node.js 20+ (22 tested) and a running MongoDB (local or Atlas).
 
 ```bash
 npm install
-cp .env.example .env        # then edit MONGO_URI, JWT_SECRET and the ADMIN_* values
+cp .env.example .env        # then set DATABASE_URL, JWT_SECRET and add the ADMIN_* values
 npm run seed:admin          # creates the first admin account from ADMIN_* in .env
 npm run dev                 # development (nodemon)   |   npm start  for plain node
 ```
@@ -23,12 +23,12 @@ The API runs on `http://localhost:5000` (or `PORT`). Public registration only ev
 ### Docker
 
 ```bash
-cp .env.example .env                                  # set JWT_SECRET and the ADMIN_* values
+cp .env.example .env                                  # set JWT_SECRET and add the ADMIN_* values
 docker compose up --build                             # API on http://localhost:5000 plus its own MongoDB
 docker compose exec api npm run seed:admin            # creates the first admin
 ```
 
-`MONGO_URI` is overridden by `docker-compose.yml` to point at the bundled database, so whatever is in `.env` is ignored for it.
+`DATABASE_URL` is overridden by `docker-compose.yml` to point at the bundled database, so whatever is in `.env` is ignored for it.
 
 ### Tests
 
@@ -37,45 +37,6 @@ npm test
 ```
 
 Integration tests (`tests/api.test.js`) run the real app against an in-memory MongoDB (downloaded on first run). They cover auth and roles, the category tree and circular-parent checks, product filters, and orders (server-side pricing, stock, overselling race, privacy, status flow, restock on cancel).
-
-### Environment variables
-
-Copy [.env.example](.env.example) to `.env` and edit the values:
-
-```env
-# Server
-PORT=5000
-NODE_ENV=development
-
-# MongoDB connection string (local or Atlas)
-MONGO_URI=MONGO_URI=mongodb+srv://govindnikhil508_db_user:Zmtzbtc8xZipOVZg@cluster0.abcrmll.mongodb.net/ecommerce
-
-# JWT - use a long random string
-JWT_SECRET=change-me-to-a-long-random-string
-JWT_EXPIRES_IN=1d
-
-# First admin account, created by `npm run seed:admin`
-ADMIN_NAME=Admin
-ADMIN_EMAIL=admin@example.com
-ADMIN_PASSWORD=admin@123
-
-# Rate limiting (window is shared by both limiters)
-RATE_LIMIT_WINDOW_MINUTES=15
-RATE_LIMIT_MAX=300
-AUTH_RATE_LIMIT_MAX=20
-```
-
-| Variable | Purpose |
-| --- | --- |
-| `PORT` | Port the API listens on (default `5000`) |
-| `NODE_ENV` | `development` or `production` |
-| `MONGO_URI` | MongoDB Atlas connection string (`mongodb+srv://<username>:<password>@<cluster>.mongodb.net/ecommerce`). A local database also works: `mongodb://localhost:27017/ecommerce` |
-| `JWT_SECRET` | Token signing secret. Required, the server refuses to start without it. Generate one with `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` |
-| `JWT_EXPIRES_IN` | Token lifetime, e.g. `1d` |
-| `ADMIN_NAME` / `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Used by `npm run seed:admin` to create the first admin |
-| `RATE_LIMIT_WINDOW_MINUTES` | Rate-limit window, shared by both limiters |
-| `RATE_LIMIT_MAX` | Max requests per window for the whole API |
-| `AUTH_RATE_LIMIT_MAX` | Max requests per window for login/register |
 
 ## Documentation
 

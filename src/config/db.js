@@ -2,9 +2,9 @@
 import mongoose from 'mongoose';
 
 export default async function connectDB() {
-  const uri = process.env.MONGO_URI;
+  const uri = process.env.DATABASE_URL;
   if (!uri) {
-    console.error('MONGO_URI is not set. Add your MongoDB URL to the .env file.');
+    console.error('DATABASE_URL is not set. Add your MongoDB URL to the .env file.');
     process.exit(1);
   }
   try {
